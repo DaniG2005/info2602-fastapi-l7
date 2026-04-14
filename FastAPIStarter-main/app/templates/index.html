@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Campus Eats - Home{% endblock %}
+
+{% block content %}
+<div class="promo-banner">
+    <div>
+        <h2>Welcome to Campus Eats</h2>
+        <p>Browse campus restaurants and check ratings from students.</p>
+    </div>
+    <div class="promo-emoji">🍽️</div>
+</div>
+
+<div class="section-header">
+    <h2>Popular on Campus</h2>
+    <a href="/places">See all →</a>
+</div>
+
+<!-- Quick Filters -->
+<div class="filter-pills" style="margin-bottom: 20px;">
+    <button class="pill active home-filter-btn" data-filter="all">All</button>
+    <button class="pill home-filter-btn" data-filter="Caribbean">🇹🇹 Caribbean</button>
+    <button class="pill home-filter-btn" data-filter="American">🍔 American</button>
+    <button class="pill home-filter-btn" data-filter="Chinese">🥡 Chinese</button>
+    <button class="pill home-filter-btn" data-filter="4star">⭐ 4+ Stars</button>
+</div>
+
+<div class="restaurant-grid" id="homeRestaurantGrid">
+    {% for place in places %}
+    <div class="restaurant-card" 
+         data-cuisine="{{ place.cuisine }}" 
+         data-rating="{{ average_ratings.get(place.id, 0) }}"
+         data-name="{{ place.name }}"
+         data-id="{{ place.id }}">
+        <a href="/places/{{ place.id }}" style="display: block; color: inherit; text-decoration: none;">
+            <img
+                class="card-image"
+                src="{{ place.image_url }}"
+                alt="{{ place.name }}"
+                onerror="this.src='/static/img/placeholder.svg'"
+            />
+            <div class="card-body">
+                <h3>{{ place.name }}</h3>
+                {% set avg_rating = average_ratings.get(place.id) %}
+                <div class="card-meta">
+                    {% if avg_rating is not none %}
+                    <div class="rating">
+                        <span class="star">★</span>
+                        <span>{{ avg_rating }}</span>
+                    </div>
+                    {% else %}
+                    <span>No ratings yet</span>
+                    {% endif %}
+                    <span>•</span>
+                    <span>{{ place.cuisine }}</span>
+                </div>
+                <div class="card-meta">
+                    <span>{{ place.location }}</span>
+                </div>
+                <p class="card-description-clamp" style="margin-top: 8px; color: #555;">{{ place.description }}</p>
+                <div class="card-meta" style="margin-top: 8px;">
+                    <span style="color: #d32f2f; font-weight: 600;">Get Directions ↗</span>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% else %}
+    <p>No restaurants available yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('searchInput').addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        const cards = document.querySelectorAll('.restaurant-card');
+        cards.forEach(card => {
+            const name = card.querySelector('h3').textContent.toLowerCase();
+            const meta = card.querySelector('.card-meta').textContent.toLowerCase();
+            card.style.display = (name.includes(query) || meta.includes(query)) ? '' : 'none';
+        });
+    });
+    
+    // Quick filter buttons
+    const filterBtns = document.querySelectorAll('.home-filter-btn');
+    const cards = Array.from(document.querySelectorAll('.restaurant-card'));
+    
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const filter = this.dataset.filter;
+            
+            // Update active state
+            filterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Filter cards
+            cards.forEach(card => {
+                const cuisine = card.dataset.cuisine || '';
+                const rating = parseFloat(card.dataset.rating) || 0;
+                
+                if (filter === 'all') {
+                    card.style.display = '';
+                } else if (filter === '4star') {
+                    card.style.display = rating >= 4 ? '' : 'none';
+                } else {
+                    card.style.display = cuisine === filter ? '' : 'none';
+                }
+            });
+            
+            // Update search to work with filtered results
+            const visibleCards = cards.filter(c => c.style.display !== 'none');
+            document.getElementById('searchInput').dataset.totalVisible = visibleCards.length;
+        });
+    });
+</script>
+{% endblock %}
